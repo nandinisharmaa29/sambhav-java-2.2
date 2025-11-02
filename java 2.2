@@ -1,0 +1,221 @@
+import java.io.*;
+import java.util.*;
+
+// ---------------------------- Part B: Serializable Class ----------------------------
+class Student implements Serializable {
+    private static final long serialVersionUID = 1L;
+    int studentID;
+    String name;
+    String grade;
+
+    Student(int studentID, String name, String grade) {
+        this.studentID = studentID;
+        this.name = name;
+        this.grade = grade;
+    }
+
+    public String toString() {
+        return "Student ID: " + studentID + ", Name: " + name + ", Grade: " + grade;
+    }
+}
+
+// ---------------------------- Part C: Employee Class ----------------------------
+class Employee implements Serializable {
+    private static final long serialVersionUID = 1L;
+    int id;
+    String name;
+    String designation;
+    double salary;
+
+    Employee(int id, String name, String designation, double salary) {
+        this.id = id;
+        this.name = name;
+        this.designation = designation;
+        this.salary = salary;
+    }
+
+    public String toString() {
+        return "ID: " + id + " | Name: " + name + " | Designation: " + designation + " | Salary: " + salary;
+    }
+}
+
+// ---------------------------- Main Class ----------------------------
+public class DataManagementSystem {
+    static Scanner sc = new Scanner(System.in);
+
+    public static void main(String[] args) {
+        while (true) {
+            System.out.println("\n===============================");
+            System.out.println(" Java Data Management System ");
+            System.out.println("===============================");
+            System.out.println("1. Part A - Sum of Integers Using Autoboxing");
+            System.out.println("2. Part B - Serialize and Deserialize Student");
+            System.out.println("3. Part C - Employee Management System (File Handling)");
+            System.out.println("4. Exit");
+            System.out.print("Enter your choice: ");
+            int choice = sc.nextInt();
+
+            switch (choice) {
+                case 1:
+                    partA();
+                    break;
+                case 2:
+                    partB();
+                    break;
+                case 3:
+                    partC();
+                    break;
+                case 4:
+                    System.out.println("Exiting Application. Goodbye!");
+                    System.exit(0);
+                default:
+                    System.out.println("Invalid choice! Try again.");
+            }
+        }
+    }
+
+    // ---------------------------- Part A: Autoboxing and Unboxing ----------------------------
+    public static void partA() {
+        sc.nextLine(); // consume newline
+        System.out.println("\n--- Part A: Sum of Integers Using Autoboxing and Unboxing ---");
+        System.out.print("Enter integers separated by spaces: ");
+        String input = sc.nextLine();
+
+        String[] parts = input.split(" ");
+        List<Integer> numbers = new ArrayList<>();
+
+        // Autoboxing: converting primitive int to Integer
+        for (String s : parts) {
+            Integer num = Integer.parseInt(s); // parsing string to int and autoboxing to Integer
+            numbers.add(num);
+        }
+
+        int sum = 0;
+        // Unboxing: Integer -> int
+        for (Integer n : numbers) {
+            sum += n; // unboxing happens automatically
+        }
+
+        System.out.println("Numbers Entered: " + numbers);
+        System.out.println("Sum = " + sum);
+    }
+
+    // ---------------------------- Part B: Serialization ----------------------------
+    public static void partB() {
+        System.out.println("\n--- Part B: Serialization and Deserialization of Student ---");
+
+        try {
+            System.out.print("Enter Student ID: ");
+            int id = sc.nextInt();
+            sc.nextLine();
+            System.out.print("Enter Student Name: ");
+            String name = sc.nextLine();
+            System.out.print("Enter Student Grade: ");
+            String grade = sc.nextLine();
+
+            Student student = new Student(id, name, grade);
+
+            // Serialize to file
+            ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("student.ser"));
+            oos.writeObject(student);
+            oos.close();
+            System.out.println("✅ Student object serialized successfully!");
+
+            // Deserialize from file
+            ObjectInputStream ois = new ObjectInputStream(new FileInputStream("student.ser"));
+            Student deserializedStudent = (Student) ois.readObject();
+            ois.close();
+
+            System.out.println("✅ Student object deserialized successfully!");
+            System.out.println("Deserialized Data: " + deserializedStudent);
+        } catch (Exception e) {
+            System.out.println("❌ Error: " + e.getMessage());
+        }
+    }
+
+    // ---------------------------- Part C: Employee Management System ----------------------------
+    public static void partC() {
+        System.out.println("\n--- Part C: Menu-Based Employee Management System ---");
+
+        while (true) {
+            System.out.println("\n1. Add Employee");
+            System.out.println("2. Display All Employees");
+            System.out.println("3. Back to Main Menu");
+            System.out.print("Enter choice: ");
+            int choice = sc.nextInt();
+
+            switch (choice) {
+                case 1:
+                    addEmployee();
+                    break;
+                case 2:
+                    displayEmployees();
+                    break;
+                case 3:
+                    return;
+                default:
+                    System.out.println("Invalid choice! Try again.");
+            }
+        }
+    }
+
+    public static void addEmployee() {
+        try {
+            System.out.print("Enter Employee ID: ");
+            int id = sc.nextInt();
+            sc.nextLine(); // consume newline
+            System.out.print("Enter Employee Name: ");
+            String name = sc.nextLine();
+            System.out.print("Enter Designation: ");
+            String designation = sc.nextLine();
+            System.out.print("Enter Salary: ");
+            double salary = sc.nextDouble();
+
+            Employee emp = new Employee(id, name, designation, salary);
+
+            // Append serialized employee to file
+            File file = new File("employees.dat");
+            boolean append = file.exists();
+
+            FileOutputStream fos = new FileOutputStream(file, append);
+            ObjectOutputStream oos = append ? new AppendableObjectOutputStream(fos) : new ObjectOutputStream(fos);
+            oos.writeObject(emp);
+            oos.close();
+
+            System.out.println("✅ Employee record added successfully!");
+        } catch (Exception e) {
+            System.out.println("❌ Error while adding employee: " + e.getMessage());
+        }
+    }
+
+    public static void displayEmployees() {
+        try {
+            ObjectInputStream ois = new ObjectInputStream(new FileInputStream("employees.dat"));
+            System.out.println("\n--- Employee Records ---");
+            while (true) {
+                try {
+                    Employee emp = (Employee) ois.readObject();
+                    System.out.println(emp);
+                } catch (EOFException e) {
+                    break;
+                }
+            }
+            ois.close();
+        } catch (FileNotFoundException e) {
+            System.out.println("No employee records found. Please add employees first.");
+        } catch (Exception e) {
+            System.out.println("❌ Error while reading employees: " + e.getMessage());
+        }
+    }
+}
+
+// ---------------------------- Helper Class for Appending Serialized Objects ----------------------------
+class AppendableObjectOutputStream extends ObjectOutputStream {
+    AppendableObjectOutputStream(OutputStream out) throws IOException {
+        super(out);
+    }
+    @Override
+    protected void writeStreamHeader() throws IOException {
+        reset(); // avoid writing new header when appending
+    }
+}
